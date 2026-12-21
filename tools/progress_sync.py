@@ -7,6 +7,7 @@ import shutil
 import subprocess
 import sys
 import time
+import urllib.request
 
 ROOT = Path(__file__).resolve().parents[1]
 LOCAL = Path(os.environ.get('LOCALAPPDATA', str(Path.home())))
@@ -31,9 +32,21 @@ def executable(name):
     raise RuntimeError('未找到 ' + name + '，请查看 docs/同步与讨论.md。')
 
 
+def use_windows_proxy(env):
+    if os.name != 'nt' or any(k.lower() in ('https_proxy','all_proxy') for k in env):
+        return False
+    proxy = urllib.request.getproxies().get('https','')
+    if not re.fullmatch(r'http://(?:127\.0\.0\.1|localhost):[0-9]{1,5}/?',proxy):
+        return False
+    env['HTTPS_PROXY'] = proxy
+    return True
+
+
 def run(*args, interactive=False, timeout=100, stdin=None):
     env = dict(os.environ, GIT_TERMINAL_PROMPT='0', GH_PROMPT_DISABLED='1', GH_NO_UPDATE_NOTIFIER='1')
     env['PATH'] = str(Path(executable('git')).parent)+os.pathsep+env.get('PATH','')
+    if Path(args[0]).stem.lower() in ('gh','git'):
+        use_windows_proxy(env)
     if interactive:
         env.pop('GH_PROMPT_DISABLED')
     result = subprocess.run(args,cwd=ROOT,env=env,input=stdin,capture_output=not interactive,
@@ -62,11 +75,17 @@ def require_private():
 def connect():
     if not (ROOT/'.git').is_dir():
         raise RuntimeError('请在 ES2 开发端运行。')
+    if use_windows_proxy(os.environ.copy()):
+        print('本次 GitHub 连接沿用 Windows 已启用的本地代理。',flush=True)
     try:
         gh('auth','status','--hostname','github.com')
     except RuntimeError:
-        gh('auth','login','--hostname','github.com','--git-protocol','https','--web',
-           interactive=True,timeout=900)
+        print('请使用本次窗口中的新验证码完成授权，等待窗口确认推送成功。',flush=True)
+        try:
+            gh('auth','login','--hostname','github.com','--git-protocol','https','--web',
+               interactive=True,timeout=940)
+        except (RuntimeError,subprocess.TimeoutExpired):
+            raise RuntimeError('GitHub CLI 未完成登录。请检查上方网络提示，确认本地代理运行正常后重新连接。') from None
     owner = gh('api','user','--jq','.login')
     repo = owner+'/'+REMOTE
     url = 'https://github.com/'+repo+'.git'
@@ -83,6 +102,9 @@ def connect():
         '!"'+Path(executable('gh')).as_posix()+'" auth git-credential')
     require_private()
     git('push','-u','origin','main')
+    remote = git('ls-remote','origin','refs/heads/main').split()
+    if not remote or remote[0]!=git('rev-parse','main'):
+        raise RuntimeError('未能确认 GitHub 的 main 已更新。')
     git('config','--local','es2.station','author')
     print('已连接私有仓库',url[:-4],flush=True)
     print('另一台电脑执行 gh repo clone '+repo,flush=True)
