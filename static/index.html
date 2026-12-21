@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#176c51">
+  <title>见真 Verity · 短文本可信度评估</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/ui-text.js" defer></script>
+  <script src="/app.js" defer></script>
+  <script src="/web-models.js" defer></script>
+  <script src="/news.js" defer></script>
+  <script src="/local-model.js" defer></script>
+  <script src="/es2.js" defer></script>
+</head>
+<body>
+  <aside class="sidebar">
+    <a class="brand" href="#workspace" aria-label="见真首页"><span class="brand-mark">V<span></span></span><span><span data-ui="brand.name">见真</span><span class="brand-en"><span data-ui="brand.english">VERITY</span></span></span></a>
+    <div class="workspace-label"><div><span data-ui="workspace.name">毕业设计工作空间</span><small><span data-ui="workspace.english">PERSONAL WORKSPACE</span></small></div><span class="tiny-dot"></span></div>
+    <div class="nav-label"><span data-ui="sidebar.section">工作台</span></div>
+    <nav id="navigation" aria-label="主导航"></nav>
+    <div class="sidebar-bottom"><div class="principle"><span class="principle-icon" data-icon="shield"></span><strong><span data-ui="sidebar.principle">让证据先于结论</span></strong><p><span data-ui="sidebar.description">保留分歧，也尊重未知。</span></p><span><span data-ui="sidebar.english">Evidence over consensus</span></span></div><div class="local-status"><span class="tiny-dot"></span> <span data-ui="sidebar.local">本地运行</span> <span><span data-ui="sidebar.version">v1.0</span></span></div></div>
+  </aside>
+  <div class="app-shell">
+    <header class="topbar"><div class="breadcrumb"><strong id="page-title">新闻事实核查</strong></div><div class="topbar-right"><button class="text-button" data-page="history">核查记录</button><button class="text-button" data-page="settings">模型设置</button><span class="privacy-label" data-icon="lock"></span><span><span data-ui="header.privacy">数据存储于本机</span></span></div></header>
+    <main id="main" tabindex="-1"><div class="loading-state">正在载入工作台…</div></main>
+    <footer class="page-footer"><span><span data-ui="footer.name">见真 VERITY</span> <i>·</i> <span data-ui="footer.description">基于多模型集成的短文本可信度辅助评估系统</span></span><span><span data-ui="footer.motto">谨慎判断，有据可循</span></span></footer>
+  </div>
+  <div id="toast" role="status" aria-live="polite"></div>
+  <div id="modal-root"></div>
+</body>
+</html>

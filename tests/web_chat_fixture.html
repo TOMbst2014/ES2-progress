@@ -1,0 +1,23 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Controlled chat fixture</title></head><body>
+<button data-testid="create_conversation_button">新建对话</button>
+<div id="messages"><div data-role="assistant">你好，这是测试回复。</div></div>
+<textarea id="chat-input"></textarea><button aria-label="发送">发送</button>
+<button aria-label="停止生成" hidden>停止生成</button>
+<script>
+window.sends=0; window.newChats=0;
+const messages=document.querySelector('#messages'),input=document.querySelector('textarea'),stop=document.querySelector('[aria-label="停止生成"]');
+document.querySelector('[data-testid="create_conversation_button"]').onclick=()=>{messages.innerHTML='';input.value='';window.newChats++;};
+document.querySelector('[aria-label="发送"]').onclick=()=>{
+ window.sends++; const prompt=input.value;input.value='';
+ window.lastPrompt=prompt;
+ const user=document.createElement('div');user.setAttribute('data-role','user');user.textContent=prompt;messages.append(user);
+ if(window.fixtureMode==='stale')return;
+ const answer=document.createElement('div');answer.setAttribute('data-role','assistant');answer.className='markdown-body';messages.append(answer);
+ if(window.fixtureMode==='refusal'){answer.textContent='该内容涉嫌违反使用规范，请在网页反馈。';return;}
+ const value='The sample institute was founded in 2020.';
+ stop.hidden=false;
+ answer.textContent=value.slice(0,Math.floor(value.length/2));
+ setTimeout(()=>{answer.textContent=value;const link=document.createElement('a');link.href='https://example.org/registry';link.title='Registry';answer.append(link);},100);
+ setTimeout(()=>{stop.hidden=true;},250);
+};
+</script></body></html>

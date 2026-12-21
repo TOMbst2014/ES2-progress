@@ -1,0 +1,22 @@
+﻿新闻核查新版：双击 start_web.bat 或 start_client.bat，使用步骤见 docs/新闻核查使用说明.md。
+
+ES2 启动说明
+
+客户端：双击 start_client.bat
+Web：双击 start_web.bat，自动打开Edge；默认端口8766。
+
+先阅读 ES2可行性分析与使用说明.txt。
+首次在ES2专用Edge登录并记录会话；原ES的会话目录未复制。
+仅网页回答可做本地比较与报告；语义审核需要在模型设置启用独立审核器，并提供证据或配置检索。
+未审核显示“未评分”，不伪造可信度。
+
+源代码：
+app/assessment.py 比较、审核、评分状态、报告
+app/exports.py TXT与Word导出
+static/es2.js 投票、审核和报告预览
+app/browser/recognize.js 输入框与按钮识别
+app/browser/manager.py 网页登录会话与自动操作
+static/styles.css 字号和样式
+desktop/app.manifest app.config Client.cs DPI配置与客户端窗口
+
+本版没有真实模型训练或正式数据集评测结果。原ES保留。

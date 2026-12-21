@@ -1,0 +1,23 @@
+﻿from pathlib import Path
+import json
+p=Path('static/app.js')
+s=p.read_text(encoding='utf-8')
+s=s.replace('state.config=await api(\'/api/config\');if(state.page===\'settings\')render();', 'state.config=await api(\'/api/config\');await refreshWebModels();if(state.page===\'settings\')render();')
+s=s.replace('${state.error?`<div class="alert error"', "${state.mode==='live'?webModelSelection():''}\n ${state.error?`<div class=\"alert error\"")
+s=s.replace("${state.mode==='live'?`<div class=\"alert info\">", "${state.mode==='live'&&state.modelSource!=='web'?`<div class=\"alert info\">")
+s=s.replace("'MODEL CONFIGURATION')}<div class=\"alert info\">", "'MODEL CONFIGURATION')}${webModelsPanel()}<h2 class=\"api-settings-divider\">原有 API / 本地模型调用</h2><div class=\"alert info\">")
+s=s.replace('mode:state.mode,sources:state.sources}', 'mode:state.mode,sources:state.sources,model_source:state.modelSource,web_model_ids:state.webIds}')
+s=s.replace('state.mode=state.report.mode;state.tab=', "state.mode=state.report.mode;state.modelSource=state.report.model_source||'api';state.tab=")
+s=s.replace("state.mode='demo';state.error='';", "state.mode='demo';state.error='';")
+s=s.replace("state.report=report;document.querySelectorAll", "state.report=report;await refreshWebModels();document.querySelectorAll")
+s=s.replace("`${r.usage.calls} 次调用 · ${r.usage.total_tokens} tokens（提供商报告）`", "`${r.usage.calls} 次调用 · ${r.model_source==='web'?'网页未提供 Token 用量':r.usage.total_tokens+' tokens（提供商报告）'}`")
+p.write_text(s,encoding='utf-8')
+p=Path('static/ui-text.json')
+c=json.loads(p.read_text(encoding='utf-8-sig'))
+c.update({'web.title':'第三方 WEB 对话端模型调用','web.description':'不需要接口地址或密钥。打开 Edge，自行登录常用的聊天网站，再点击「记录」。核查时由见真自动发送内容并取回回复。','web.open':'打开 Edge','web.record':'记录'})
+c['page.settings.description']='选择原有 API / 本地模型，或通过第三方网页对话连接模型。两种方式分别配置，互不影响。'
+p.write_text(json.dumps(c,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
+p=Path('app/browser/manager.py')
+s=p.read_text(encoding='utf-8-sig')
+s=s.replace('        self.closed=True\n\n\nMANAGER', '        self.thread=None\n        self.loop=None\n        self.pw=None\n        self._access=None\n        self.closed=False\n\n\nMANAGER')
+p.write_text(s,encoding='utf-8')

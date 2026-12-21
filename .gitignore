@@ -1,0 +1,37 @@
+__pycache__/
+.pytest_cache/
+data/*.sqlite3*
+config.local.json
+.env
+artifacts/
+*.log
+
+# Local launcher state and packaged desktop build
+build/
+dist/
+data/web-runtime.json
+*.spec
+
+# Desktop browser profile and local interpreter selection
+data/webview2-profile/
+desktop/python-path.txt
+
+# Isolated LLM website sessions (contains login cookies; never commit)
+data/web-models/
+
+# Machine-local state, model weights, compiled clients and private documents
+/data/
+/vendor/
+/client/
+.env.*
+*.pem
+*.key
+*.sqlite*
+*.docx
+*.pdf
+*.onnx
+*.exe
+*.dll
+*.zip
+.vscode/
+.idea/
