@@ -62,3 +62,56 @@ def test_no_citations_is_undefined_not_perfect():
     rows,records=fixtures();_,pred=evaluate(rows,records)
     none=[p for p in pred if p['variant']=='B2_majority' and p['gold']=='insufficient']
     assert metrics(none)['citation_precision'] is None
+
+
+def dev_row():
+    row = fixtures()[0][0]
+    row.update(split='dev', as_of='2026-02-01', annotation_status='adjudicated')
+    for s in row['sources']:
+        s.update(gold_relation='supports', retrieved_at='2026-02-02')
+    return row
+
+
+def test_formal_validation_and_blinding(tmp_path):
+    from experiments.benchmark import model_input
+    path = tmp_path/'dev.jsonl'
+    row = dev_row()
+    def check():
+        path.write_text(json.dumps(row), encoding='utf8')
+        return load_dataset(path)
+    src = row['sources'][0]
+    src['notes'] = 'private'
+    payload = model_input(check()[0])
+    assert not {'notes','origin_group','gold_relation'} & payload['sources'][0].keys()
+    assert 'gold_label' not in payload
+    for field, value in [('origin_group','待人工分组-新闻'), ('gold_relation','neutral'),
+                         ('url', row['sources'][1]['url'])]:
+        old = src[field]
+        src[field] = value
+        with pytest.raises(ValueError): check()
+        src[field] = old
+    row['gold_evidence'][0]['quote'] = src['excerpt'][:12]
+    check()
+    row['gold_evidence'][0]['quote'] = src['excerpt'][:11] + ' '
+    with pytest.raises(ValueError): check()
+
+
+def test_thresholds_reuse_predictions_and_count_abstentions():
+    from experiments.nli_sweep import sweep
+    row = dev_row()
+    outputs = iter([('entailment', .75), ('too_long', 0)])
+    result = sweep([row], lambda *_: next(outputs))
+    grid = {r['threshold']:r for r in result['results']}
+    assert len(grid)==9 and grid[.75]['coverage']==.5 and grid[.8]['coverage']==0
+    assert grid[.75]['per_class']['supports']['f1']==pytest.approx(2/3)
+    row['split']='test'
+    with pytest.raises(ValueError): sweep([row], lambda *_: pytest.fail())
+
+
+def test_budget_and_order():
+    rows, records = fixtures()
+    records[1]['models'].reverse()
+    with pytest.raises(ValueError): evaluate(rows, records)
+    records[1]['models'].reverse()
+    records[0]['models'][0]['calls']=2
+    with pytest.raises(ValueError): evaluate(rows, records)

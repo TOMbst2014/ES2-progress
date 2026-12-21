@@ -1,7 +1,7 @@
 ﻿{
   "id": "待填写唯一编号",
   "event_group": "同一事件共用编号",
-  "split": "test",
+  "split": "dev",
   "as_of": "2026-10-31",
   "question": "填写用户问题",
   "claim": "填写一条可独立核查的原子主张",
@@ -9,6 +9,7 @@
     {
       "id": "S1",
       "url": "https://example.org/source",
+      "gold_relation": null,
       "origin_group": "原始信息来源编号",
       "published_at": "2026-01-01",
       "retrieved_at": "2026-10-31",

@@ -7,7 +7,7 @@ from collections import defaultdict
 from datetime import datetime, timezone
 from urllib.parse import urlparse
 
-LABELS = {"supported": "有证据支持", "refuted": "存在反驳证据", "disputed": "证据有分歧", "insufficient": "证据不足"}
+from .protocol import LABELS, confirmed_group, exact_quote
 
 
 def normalize(text):
@@ -17,7 +17,7 @@ def normalize(text):
 def source_group(source):
     # Exact host is a conservative fallback, not an assertion of independence.
     host = (urlparse(source.get("url", "")).hostname or "").lower().removeprefix("www.")
-    return source.get("origin_group") or host or "unknown"
+    return confirmed_group(source.get("origin_group")) or host or "unknown"
 
 
 def clean_sources(raw, limit=20):
@@ -72,7 +72,7 @@ def assess_claim(claim, reviews, sources, quorum=2):
                 relation = ev.get("relation")
                 quote = str(ev.get("quote", "")).strip()
                 # Match original excerpt exactly; fabricated quotes never contribute.
-                if source is None or relation not in ("supports", "refutes") or len(quote) < 12 or quote not in source["excerpt"]:
+                if source is None or relation not in ("supports", "refutes") or not exact_quote(quote, source["excerpt"]):
                     invalid += 1
                     continue
                 key = (source["id"], relation)

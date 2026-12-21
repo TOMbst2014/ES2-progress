@@ -29,7 +29,7 @@ def drafts(report, event_group, split, as_of):
         for index,s in enumerate(frozen,1):
             group = s['origin_group'] or f'待人工分组-{s.get("publisher") or "未知发布方"}'
             normalized_sources.append({'id':f'S{index}','url':s['url'],'title':s.get('title',''),
-                'publisher':s.get('publisher',''),'origin_group':group,'published_at':s.get('published_at',''),
+                'gold_relation':None,'publisher':s.get('publisher',''),'origin_group':group,'published_at':s.get('published_at',''),
                 'retrieved_at':s.get('retrieved_at',''),'excerpt':s['excerpt']})
         rows.append({'id':report['id']+'-'+claim['id'],'event_group':event_group,'split':split,
                      'as_of':as_of,'question':report['input'],'claim':claim['text'],'sources':normalized_sources,

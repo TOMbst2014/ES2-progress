@@ -35,3 +35,6 @@ data/web-models/
 *.zip
 .vscode/
 .idea/
+
+# Local candidate workbooks and annotations
+/TEST/

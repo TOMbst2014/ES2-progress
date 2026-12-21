@@ -5,6 +5,7 @@ from pathlib import Path
 import sys
 
 from .paths import ROOT
+from .protocol import NLI_DEFAULT
 
 MODEL = 'multilingual-MiniLMv2-L6-mnli-xnli (INT8)'
 DIRECTORY = ROOT / 'data/models/news-nli'
@@ -25,21 +26,24 @@ def load():
     return tokenizer,labels,session
 
 
-def relation(premise,hypothesis):
+def predict(premise,hypothesis):
     import numpy as np
     tokenizer,labels,session = load()
     enc = tokenizer.encode(premise,hypothesis)
     if len(enc.ids)>512:
-        return 'too_long'
+        return 'too_long', 0.0
     arrays = {'input_ids':enc.ids,'attention_mask':enc.attention_mask,'token_type_ids':enc.type_ids}
     inputs = {node.name:np.array([arrays[node.name]],dtype=np.int64) for node in session.get_inputs()}
     logits = session.run(None,inputs)[0][0]
     probabilities = np.exp(logits - np.max(logits))
     index = int(np.argmax(probabilities))
     label = labels[str(index)].lower()
-    if float(probabilities[index] / probabilities.sum()) < .75:
-        return 'uncertain'
-    return label
+    return label, float(probabilities[index] / probabilities.sum())
+
+
+def relation(premise, hypothesis):
+    label, score = predict(premise, hypothesis)
+    return label if label == 'too_long' or score >= NLI_DEFAULT else 'uncertain'
 
 
 def cross_check(claims):

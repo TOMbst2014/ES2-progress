@@ -25,7 +25,7 @@ A3_grouped_auditor：来源分组与独立审核器同时启用。
 
 参考annotation-template.json，形成一行一个对象的JSONL。
 必需字段：id、event_group、split、question、claim、sources、gold_label、gold_evidence、annotation_status。
-来源必需：id、url、origin_group、excerpt。建议补published_at和retrieved_at。
+正式来源必需：id、url、origin_group、excerpt、published_at、retrieved_at、gold_relation。样本还需 as_of。详见 docs/实验协议V1.md。
 金标准证据项：source_id、relation（supports/refutes）、quote（人工认可的核心支持跨度）。
 annotation_status正式实验必须adjudicated；pending拒绝运行；synthetic只用于明确标记的验收。
 
@@ -42,7 +42,7 @@ python -m experiments.benchmark --dataset experiments/test.jsonl --live --out ar
 
 使用前先在少量开发集上确认JSON输出。真实调用会产生供应商费用或本地算力开销。实验禁用自动重试，每个样例三个模型并行调用；启用审核器时再追加一次。上下文、timeout和max_tokens来自配置，温度固定0。
 
-当前现场检查：ES2的三个生成模型model字段为空，审核器字段也为空；Ollama服务未响应。因此尚未执行正式模型实验，也没有可报告的真实准确率。
+运行 python -m experiments.benchmark --plan 可离线查看配置完整性、提示词和每条预算。ready 只表示配置齐全。
 
 五、重算而不再次调用模型
 
@@ -71,7 +71,7 @@ python -m experiments.benchmark --dataset experiments/synthetic.jsonl --replay e
 
 七、结果文件
 
-manifest.json：真实调用时保存模型ID、接口基础地址、提示模板、温度、预算参数及数据哈希，不含密钥。
+manifest.json：真实调用时保存模型ID、模型名、提示模板、温度、预算参数及数据哈希。回放仅记录重算规则、角色和快照哈希。
 raw.jsonl：逐样例模型结构化输出、状态、延迟、调用数、tokens；每条完成即落盘，部分失败保留。
 metrics.json：各组逐类指标、Macro-F1、混淆矩阵、引用、拒答、失败、调用和时延。
 predictions.jsonl：每个样例每种策略的预测及计数，供错误分析。
