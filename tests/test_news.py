@@ -149,6 +149,27 @@ def test_collection_uncertain_is_visible_but_never_a_vote(monkeypatch):
     assert vote['positions'][0]['label']=='未形成可核验立场'
 
 
+@pytest.mark.parametrize('attribution', [
+    {'positions':[dict(claim_id='C1',model_id='wrong-id',relation='supports',quote=SUPPORT)]},
+    None,
+])
+def test_vote_tally_matches_unresolved_collector_rows(monkeypatch, attribution):
+    cfg = deepcopy(DEFAULT)
+    cfg['auditor'].update(base_url='http://localhost/v1',model='aud',api_key_env='',enabled=True)
+    models = [dict(id='M1',name='DeepSeek',status='success',answer=SUPPORT),
+              dict(id='M2',name='Kimi',status='success',answer=SUPPORT)]
+    monkeypatch.setattr(news,'collect',lambda *args:(models,[]))
+    if attribution is None:
+        def fail(*args): raise ValueError('mock attribution unavailable')
+        monkeypatch.setattr(news,'call_model',fail)
+    else:
+        monkeypatch.setattr(news,'call_model',lambda *args:(attribution,{}))
+    r = news.run_news(dict(text=CLAIM,news_claims=[CLAIM],model_source='web'),cfg,lambda *args:None)
+    vote = r['claims'][0]['vote']
+    assert (vote['support'],vote['refute'],vote['uncertain'],vote['failed']) == (0,0,2,0)
+    assert sum(p['stance']=='uncertain' for p in vote['positions']) == vote['uncertain']
+
+
 def test_annotation_drafts_freeze_passages_and_keep_pending_labels():
     from experiments.annotations import drafts
     report={'report_type':'news','id':'R1','input':CLAIM,'sources':[{

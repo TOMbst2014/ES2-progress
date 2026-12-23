@@ -205,7 +205,7 @@ def collection_positions(claims, models, auditor, cfg, budget, log):
     """
     successful = [m for m in models if m['status']=='success']
     for c in claims:
-        c['vote'] = {'support':0,'refute':0,'uncertain':0,'failed':sum(m['status']!='success' for m in models),
+        c['vote'] = {'support':0,'refute':0,'uncertain':len(successful),'failed':sum(m['status']!='success' for m in models),
                      'total':len(models),'method':'auditor_attribution','positions':[
             {'model_id':m['id'],'name':m['name'],'stance':'failed' if m['status']!='success' else 'uncertain',
              'label':'收集失败' if m['status']!='success' else '未形成可核验立场'}
@@ -246,7 +246,6 @@ def collection_positions(claims, models, auditor, cfg, budget, log):
             quote = quote if isinstance(quote,str) else ''
             grouped.setdefault((cid,mid),{})[rel] = quote
         for c in batch:
-            c['vote']['uncertain'] = 0
             for position in c['vote']['positions']:
                 mid = position['model_id']
                 if mid not in answers:
@@ -255,10 +254,18 @@ def collection_positions(claims, models, auditor, cfg, budget, log):
                 if len(pairs)==1 and 'uncertain' not in pairs:
                     rel,quote = next(iter(pairs.items()))
                     position.update(stance=rel,label='支持' if rel=='supports' else '反驳',quote=quote)
-                    c['vote']['support' if rel=='supports' else 'refute'] += 1
                 else:
                     position.update(stance='uncertain',label='未形成可核验立场')
-                    c['vote']['uncertain'] += 1
+            # Derive the summary from final per-model rows so incomplete or
+            # malformed attribution can never display labels that disagree
+            # with the tally.
+            positions = c['vote']['positions']
+            c['vote'].update(
+                support=sum(p.get('stance')=='supports' for p in positions),
+                refute=sum(p.get('stance')=='refutes' for p in positions),
+                uncertain=sum(p.get('stance')=='uncertain' for p in positions),
+                failed=sum(p.get('stance')=='failed' for p in positions),
+            )
 
 
 def run_news(payload, cfg, progress):
