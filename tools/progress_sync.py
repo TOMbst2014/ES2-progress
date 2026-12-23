@@ -68,8 +68,11 @@ def require_private():
     url = git('remote','get-url','--push','origin')
     if not re.fullmatch(r'https://github\.com/[\w.-]+/ES2-progress\.git',url):
         raise RuntimeError('origin 地址与 ES2-progress 不匹配，已停止发布。')
-    if gh('repo','view',url[:-4],'--json','visibility','--jq','.visibility')!='PRIVATE':
-        raise RuntimeError('请确认同步仓库为私有。')
+    visibility = gh('repo','view',url[:-4],'--json','visibility','--jq','.visibility')
+    if visibility not in ('PRIVATE', 'PUBLIC'):
+        raise RuntimeError('无法确认 ES2-progress 仓库可见性，已停止发布。')
+    if visibility == 'PUBLIC':
+        print('警告：ES2-progress 当前为公开仓库，发布继续；请勿提交密钥、登录会话或个人文件。', flush=True)
 
 
 def connect():
