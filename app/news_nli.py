@@ -51,6 +51,7 @@ def cross_check(claims):
     disagreements = 0
     agreements = 0
     uncertain = 0
+    neutral = 0
     for c in claims:
         for e in c['evidence']:
             try:
@@ -60,7 +61,9 @@ def cross_check(claims):
             except Exception:
                 return {'model':MODEL,'pairs':count,'agreements':agreements,'uncertain':uncertain,
                         'disagreements':disagreements,'status':'模型或依赖不可用'}
-            e['nli'] = {'entailment':'支持','contradiction':'反驳','neutral':'片段不能说明该事实',
+            e['nli_code'] = label
+            e['nli'] = {'entailment':'支持完整主张','contradiction':'与主张方向相反',
+                        'neutral':'引文相关，但不足以覆盖完整主张',
                         'uncertain':'把握不足','too_long':'片段过长，未判读'}.get(label,'未识别的输出')
             if label=='too_long':
                 continue
@@ -72,7 +75,10 @@ def cross_check(claims):
                 disagreements += 1
                 e['needs_review'] = True
                 e['accepted'] = False
+            elif label == 'neutral':
+                neutral += 1
+                e['nli_neutral'] = True
             else:
                 uncertain += 1
-    return {'model':MODEL,'pairs':count,'agreements':agreements,'uncertain':uncertain,
+    return {'model':MODEL,'pairs':count,'agreements':agreements,'uncertain':uncertain,'neutral':neutral,
             'disagreements':disagreements,'status':'完成' if count else '无可判读引文'}

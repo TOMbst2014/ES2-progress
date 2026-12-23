@@ -112,6 +112,9 @@ def test_one_click_extracts_fields_and_only_opposite_nli_blocks(monkeypatch,nli_
     assert r['extraction']=='auditor' and c['fields']['时间']==['六月']
     assert c['status']==status and c['evidence'][0]['accepted'] is not blocked
     assert r['specialist']['disagreements']==int(blocked)
+    if nli_label == 'neutral':
+        assert c['evidence'][0]['nli_neutral'] is True
+        assert '不足以覆盖完整主张' in c['evidence'][0]['nli']
 
 
 def test_votes_preserve_collection_opinions_without_changing_missing_evidence(monkeypatch):
@@ -128,7 +131,22 @@ def test_votes_preserve_collection_opinions_without_changing_missing_evidence(mo
     r = news.run_news(dict(text=CLAIM,news_claims=[CLAIM],model_source='web'),cfg,lambda *args:None)
     c, = r['claims']
     assert c['vote']['support']==1 and c['vote']['refute']==0
+    assert c['vote']['uncertain']==0 and c['vote']['failed']==1
+    assert c['vote']['positions'][0]['stance']=='supports'
+    assert c['vote']['positions'][1]['stance']=='failed'
     assert c['status']=='insufficient' and c['evidence']==[]
+
+
+def test_collection_uncertain_is_visible_but_never_a_vote(monkeypatch):
+    cfg = deepcopy(DEFAULT)
+    cfg['auditor'].update(base_url='http://localhost/v1',model='aud',api_key_env='',enabled=True)
+    models = [dict(id='M1',name='资料模型',status='success',answer='找到相关报道，但无法确认报道中的数字。')]
+    monkeypatch.setattr(news,'collect',lambda *args:(models,[]))
+    monkeypatch.setattr(news,'call_model',lambda *args:({'positions':[dict(claim_id='C1',model_id='M1',relation='uncertain',quote='')]},{}))
+    r = news.run_news(dict(text=CLAIM,news_claims=[CLAIM],model_source='web'),cfg,lambda *args:None)
+    vote = r['claims'][0]['vote']
+    assert (vote['support'],vote['refute'],vote['uncertain']) == (0,0,1)
+    assert vote['positions'][0]['label']=='未形成可核验立场'
 
 
 def test_annotation_drafts_freeze_passages_and_keep_pending_labels():

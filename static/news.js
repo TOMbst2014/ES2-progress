@@ -43,10 +43,11 @@ document.addEventListener('click',async e=>{
   }catch(err){toast(err.message);}
 });
 function opinionCounts(v){
-  const missing=v.positions.filter(p=>!['支持','反驳','反对'].includes(p.label));
-  const reasons=missing.map(p=>esc(p.name||p.model_name)+'（'+esc(p.label||'没有明确立场')+'）').join('、');
-  return `<div class="news-counts"><b>支持 ${v.support} 票</b><b>反驳 ${v.refute} 票</b><span>未计票 ${v.positions.length-v.support-v.refute} 个</span></div>
-    ${reasons?`<p class="help-text">未计票的模型有 ${reasons}。这些结果不算支持或反驳。</p>`:''}`;
+  const uncertain=v.uncertain??(v.positions.length-v.support-v.refute-(v.failed||0));
+  const missing=v.positions.filter(p=>p.stance==='uncertain'||p.stance==='failed'||!['支持','反驳','反对'].includes(p.label));
+  const reasons=missing.map(p=>esc(p.name||p.model_name)+'（'+esc(p.label||'未形成可核验立场')+'）').join('、');
+  return `<div class="news-counts"><b>支持 ${v.support} 票</b><b>反驳 ${v.refute} 票</b><span>未形成可核验立场 ${uncertain} 个</span>${(v.failed||0)?`<span>收集失败 ${v.failed} 个</span>`:''}</div>
+    ${reasons?`<p class="help-text">${reasons}。这些结果不算支持或反驳票；它们只表示相关资料不足以形成可核验立场。</p>`:''}`;
 }
 
 function auditVerdict(c){
@@ -82,7 +83,7 @@ function newsReport(r){
   const evidence=r.claims.map(c=>`<article class="news-row">${claimTitle(c)}${auditVerdict(c)}${(c.evidence||[]).map(e=>`<div class="evidence-line"><strong>${esc(e.source_id)} · 审核器：${e.relation==='refutes'?'反驳':'支持'}</strong><blockquote class="quote">${esc(e.quote)}</blockquote>${e.nli?`<p>NLI：${esc(e.nli)}${e.needs_review?' · 与审核器方向相反，建议对照完整来源复核。':''}</p>`:''}</div>`).join('')}${(c.candidate_passages||[]).map(p=>`<div class="news-passage"><strong>${esc(p.source_id)} · 候选来源片段</strong>${sourceMeta(src[p.source_id])}<blockquote class="quote">${esc(p.excerpt)}</blockquote></div>`).join('')||'<p class="help-text">没有匹配的来源片段。</p>'}</article>`).join('');
   const used=new Set(r.claims.flatMap(c=>(c.candidate_passages||[]).map(p=>p.source_id)));
   const otherSources=r.sources.filter(s=>!used.has(s.id)).map(s=>`<article class="news-row"><strong>${esc(s.id)} · 本轮未送审的资料</strong>${sourceMeta(s)}<blockquote class="quote">${esc(s.excerpt)}</blockquote></article>`).join('');
-  const audit=`<p><strong>${esc(ar.model||r.audit?.model||'独立审核器')}</strong> · ${esc(auditState)}</p>${ar.ollama?`<p>${esc(ar.ollama.message)}</p>`:''}${ar.fetched!=null?`<p>网页链接线索读到 ${ar.fetched} 份正文；其他资料见来源标记。</p>`:''}${nli?`<p>NLI · ${esc(nli.status)}。判读 ${nli.pairs} 对；同向 ${nli.agreements??'—'} 对；无法判断 ${nli.uncertain??'—'} 对；明确相反 ${nli.disagreements} 对。</p><p class="help-text">“无法判断”表示这个片段不足以让 NLI 判断关系，不代表新闻为假。明确相反时暂不采纳有分歧的引文。</p>`:''}<p class="help-text">圆环表示支持或反驳该事实的证据有多充分。分数不代表事实为真的概率，模型票数不参与计算。</p>${evidence}${otherSources}`;
+  const audit=`<p><strong>${esc(ar.model||r.audit?.model||'独立审核器')}</strong> · ${esc(auditState)}</p>${ar.ollama?`<p>${esc(ar.ollama.message)}</p>`:''}${ar.fetched!=null?`<p>网页链接线索读到 ${ar.fetched} 份正文；其他资料见来源标记。</p>`:''}${nli?`<p>NLI · ${esc(nli.status)}。判读 ${nli.pairs} 对；支持完整主张 ${nli.agreements??'—'} 对；引文相关但不完整 ${nli.neutral??0} 对；把握不足 ${nli.uncertain??'—'} 对；明确相反 ${nli.disagreements} 对。</p><p class="help-text">NLI 只检查引文能否覆盖完整主张。引文相关但不完整不等于新闻为假；明确相反时才暂不采纳该引文。</p>`:''}<p class="help-text">圆环表示支持或反驳该事实的证据有多充分。分数不代表事实为真的概率，模型票数不参与计算。</p>${evidence}${otherSources}`;
   const exp=fmt=>`<a class="secondary" download href="/api/export?id=${encodeURIComponent(r.id)}&format=${fmt}">${fmt==='txt'?'导出 TXT':'导出 Word'}</a>`;
   const report=`<p><strong>${esc(r.answer)}</strong></p><p>证据覆盖 ${r.summary.coverage}% · ${r.usage.calls} 次调用 · ${(r.duration_ms/1000).toFixed(1)} 秒</p>${r.claims.map(c=>`<article class="news-row">${claimTitle(c)}<p>${esc(c.label)} · ${esc(c.review_note)}</p></article>`).join('')}<ul>${r.limitations.map(msg=>`<li>${esc(msg)}</li>`).join('')}</ul><div class="news-export">${exp('txt')} ${exp('docx')} <button class="secondary" data-action="report-copy">复制全文</button></div>`;
   return `<section aria-label="新闻核查结果" class="news-results"><h2>新闻核查结果</h2>${r.article?.title?`<p>${esc(r.article.title)}</p>`:''}<div class="news-grid">${panel(1,'新闻原文与事实拆分',facts)}${panel(2,'信息收集模型',collect)}${panel(3,'独立审核器与证据',audit)}${panel(4,'核查报告',report)}</div></section>`;
