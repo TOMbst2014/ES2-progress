@@ -29,6 +29,7 @@ data/web-models/
 *.sqlite*
 *.docx
 *.pdf
+/需求.txt
 *.onnx
 *.exe
 *.dll
